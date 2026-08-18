@@ -1,0 +1,53 @@
+# syntax=docker/dockerfile:1.7
+# Qwen3.5 on AMD gfx942 (MI308X): ROCm-native vLLM plus the SEED runtime.
+#
+# Qwen3.5 currently needs the vLLM development line. Pin the immutable nightly
+# tag instead of `nightly`, so later rebuilds do not silently change the engine.
+ARG VLLM_BASE_IMAGE=vllm/vllm-openai-rocm:nightly-d223c900d85224c02f2162ee2c757a769e99f519
+FROM ${VLLM_BASE_IMAGE}
+
+USER root
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTORCH_ROCM_ARCH=gfx942 \
+    VLLM_TARGET_DEVICE=rocm \
+    VLLM_NO_USAGE_STATS=1 \
+    HF_HUB_DISABLE_TELEMETRY=1
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git libglib2.0-0 libgl1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Keep the torch/ROCm/vLLM/transformers stack supplied by the base image.
+# Do not install SEED's `[vllm]` extra: this checkout pins vLLM <=0.11 and
+# would replace the Qwen3.5-capable engine.
+RUN python3 -m pip install --no-cache-dir \
+      accelerate \
+      codetiming \
+      datasets \
+      dill \
+      hydra-core \
+      numpy \
+      pandas \
+      peft \
+      'pyarrow>=19.0.0' \
+      pybind11 \
+      pylatexenc \
+      'ray[default]>=2.41.0,<=2.50.0' \
+      torchdata \
+      'tensordict>=0.8.0,<=0.10.0,!=0.9.0' \
+      wandb \
+      'packaging>=20.0' \
+      'qwen-vl-utils[decord]'
+
+WORKDIR /opt/SEED
+COPY . /opt/SEED
+RUN python3 -m pip install --no-cache-dir -e /opt/SEED --no-deps \
+    && python3 -c "import torch, transformers, vllm; assert torch.version.hip; print('BUILD_STACK_OK', torch.__version__, transformers.__version__, vllm.__version__)"
+
+# Nebula supplies the Python entry. Clearing the serving image's default
+# entrypoint lets the platform launch arbitrary SEED entry scripts.
+ENTRYPOINT []
+CMD ["/bin/bash"]

@@ -3,7 +3,7 @@
 #
 # Qwen3.5 currently needs the vLLM development line. Pin the immutable nightly
 # tag instead of `nightly`, so later rebuilds do not silently change the engine.
-ARG VLLM_BASE_IMAGE=vllm/vllm-openai-rocm:nightly-d223c900d85224c02f2162ee2c757a769e99f519
+ARG VLLM_BASE_IMAGE=vllm/vllm-openai-rocm:nightly-aa9903490c616dc6871e5acc62cec7bb1e5e9434
 FROM ${VLLM_BASE_IMAGE}
 
 USER root

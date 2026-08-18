@@ -12,7 +12,7 @@ Run from the SEED repository root on an x86_64 builder:
 docker buildx build \
   --platform linux/amd64 \
   -f docker/Dockerfile.qwen35-rocm \
-  -t <your-registry>/<namespace>/seed-qwen35-rocm:d223c900 \
+  -t <your-registry>/<namespace>/seed-qwen35-rocm:aa990349 \
   --push \
   .
 ```
